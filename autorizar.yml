@@ -1,0 +1,48 @@
+name: Autorizar Whoop
+
+on:
+  workflow_dispatch:
+    inputs:
+      code:
+        description: "Código da Whoop (o que vem depois de code= na barra de endereço)"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: whoop-trader
+  cancel-in-progress: false
+
+jobs:
+  auth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install -r requirements.txt
+
+      - name: Autorizar
+        env:
+          WHOOP_CLIENT_ID: ${{ secrets.WHOOP_CLIENT_ID }}
+          WHOOP_CLIENT_SECRET: ${{ secrets.WHOOP_CLIENT_SECRET }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          STATE_KEY: ${{ secrets.STATE_KEY }}
+          WHOOP_REDIRECT_URI: ${{ vars.WHOOP_REDIRECT_URI || 'http://localhost:8080/callback' }}
+          CODE: ${{ inputs.code }}
+        run: |
+          echo "::add-mask::$CODE"
+          python main.py auth "$CODE"
+
+      - name: Salvar
+        if: always()
+        run: |
+          git config user.name "whoop-bot"
+          git config user.email "whoop-bot@users.noreply.github.com"
+          git add state.enc data/ 2>/dev/null || true
+          git diff --cached --quiet || (git commit -m "Autoriza Whoop" && git push)
