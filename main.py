@@ -104,7 +104,7 @@ def upsert_log(day, **fields):
 
 # ------------------------------ telegram ------------------------------
 def tg(method, **params):
-    token = os.environ["TELEGRAM_TOKEN"]
+    token = os.environ["TELEGRAM_TOKEN"].strip()
     r = requests.post(TG_API.format(token=token, method=method), json=params, timeout=30)
     data = r.json()
     if not data.get("ok"):
@@ -234,10 +234,9 @@ def process_updates(state, today):
 
 # ------------------------------ whoop ------------------------------
 def whoop_token(state, code=None):
-    data = {
-        "client_id": os.environ["WHOOP_CLIENT_ID"],
-        "client_secret": os.environ["WHOOP_CLIENT_SECRET"],
-    }
+    cid = os.environ["WHOOP_CLIENT_ID"].strip()
+    secret = os.environ["WHOOP_CLIENT_SECRET"].strip()
+    data = {"client_id": cid, "client_secret": secret}
     if code:
         data.update(grant_type="authorization_code", code=code, redirect_uri=REDIRECT_URI)
     else:
@@ -245,6 +244,10 @@ def whoop_token(state, code=None):
             raise RuntimeError("Whoop ainda não autorizada. Roda o workflow com o código.")
         data.update(grant_type="refresh_token", refresh_token=state["refresh_token"], scope="offline")
     r = requests.post(WHOOP_TOKEN_URL, data=data, timeout=30)
+    if r.status_code == 401 and "invalid_client" in r.text:
+        # algumas configurações exigem as credenciais no cabeçalho (Basic auth)
+        body = {k: v for k, v in data.items() if k not in ("client_id", "client_secret")}
+        r = requests.post(WHOOP_TOKEN_URL, data=body, auth=(cid, secret), timeout=30)
     if r.status_code != 200:
         raise RuntimeError(f"Token da Whoop falhou ({r.status_code}): {r.text[:300]}")
     tok = r.json()
