@@ -44,4 +44,4 @@ jobs:
           git config user.name "whoop-bot"
           git config user.email "whoop-bot@users.noreply.github.com"
           git add state.enc data/ 2>/dev/null || true
-          git diff --cached --quiet || (git commit -m "Atualiza dados" && git push)
+          git diff --cached --quiet || (git commit -m "Atualiza dados" && git pull --rebase && git push)
