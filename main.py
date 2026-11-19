@@ -446,8 +446,8 @@ def run():
             morning(state, today)
         except Exception as e:
             print(f"Erro na manhã: {e}")
-            if "Token da Whoop" in str(e) and state.get("auth_alert_date") != today.isoformat():
-                send(state, "⚠️ A conexão com a Whoop caiu. Precisa autorizar de novo.")
+            if ("Token da Whoop" in str(e) or "não autorizada" in str(e)) and state.get("auth_alert_date") != today.isoformat():
+                send(state, "⚠️ A conexão com a Whoop caiu. Precisa autorizar de novo (link de autorização + workflow Autorizar Whoop).")
                 state["auth_alert_date"] = today.isoformat()
         save_state(state)
 
